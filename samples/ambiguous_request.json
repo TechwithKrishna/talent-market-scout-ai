@@ -1,0 +1,21 @@
+
+{
+  "user_request": "Analyze the job market for entry-level technology professionals.",
+  "job_title": "",
+  "location": "",
+  "experience_level": "Entry Level",
+  "expected_clarification": {
+    "clarification_required": true,
+    "missing_fields": [
+      "job_title",
+      "location"
+    ],
+    "clarification_question": "Please specify your job title and location so I can search relevant jobs."
+  },
+  "user_clarification": {
+    "job_title": "Data Analyst",
+    "location": "Delhi, India",
+    "experience_level": "Entry Level"
+  },
+  "expected_next_action": "Resume the interrupted LangGraph workflow and search for relevant job listings."
+}

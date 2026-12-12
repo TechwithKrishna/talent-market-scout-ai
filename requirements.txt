@@ -1,0 +1,25 @@
+# LangGraph workflow
+langgraph
+
+# LangChain and Gemini integration
+langchain
+langchain-core
+langchain-google-genai
+
+# Data validation
+pydantic
+
+# Environment configuration
+python-dotenv
+
+# API requests
+requests
+
+# Frontend
+streamlit
+
+# Data processing
+pandas
+
+# Automated testing
+pytest

@@ -1,0 +1,15 @@
+
+{
+  "user_request": "Analyze the Data Scientist job market in Delhi, India for entry-level candidates.",
+  "job_title": "Data Scientist",
+  "location": "Delhi, India",
+  "experience_level": "Entry Level",
+  "expected_analysis": [
+    "job_market_demand",
+    "salary_trends",
+    "technical_skills",
+    "soft_skills",
+    "market_insights",
+    "career_recommendations"
+  ]
+}
