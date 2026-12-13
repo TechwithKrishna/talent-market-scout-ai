@@ -1,6 +1,6 @@
 
 import json
-
+from langchain_core.tools import tool
 from langchain_google_genai import ChatGoogleGenerativeAI
 
 from config import (
@@ -21,6 +21,31 @@ from prompts import (
     USER_ANALYSIS_PROMPT,
 )
 
+
+@tool
+def jobsforce_search_tool(
+    job_title: str,
+    location: str,
+    results_per_page: int = 20,
+) -> list[dict]:
+    """
+    Search real job listings using the JobsForce India public jobs API.
+
+    Args:
+        job_title: Job role or keyword to search for.
+        location: City or location for the job search.
+        results_per_page: Maximum number of job listings to retrieve.
+    """
+    jobs = search_jobs(
+        job_title=job_title,
+        location=location,
+        results_per_page=results_per_page,
+    )
+
+    return [
+        job.model_dump()
+        for job in jobs
+    ]
 
 # --------------------------------------------------
 # 1. REQUEST VALIDATION NODE
@@ -66,22 +91,69 @@ def validate_request_node(
 # 2. JOB SEARCH NODE
 # --------------------------------------------------
 
+
 def search_jobs_node(
     state: TalentMarketState,
 ) -> dict:
-    """Retrieve job listings from Adzuna."""
+    """Use Gemini to invoke the JobsForce search tool."""
 
     try:
-        jobs = search_jobs(
-            job_title=state["job_title"],
-            location=state["location"],
-            results_per_page=20,
+        validate_gemini_config()
+
+        llm = ChatGoogleGenerativeAI(
+            model=GEMINI_MODEL,
+            google_api_key=GEMINI_API_KEY,
+        )
+
+        # Bind the JobsForce API tool to Gemini.
+        llm_with_tools = llm.bind_tools(
+            [jobsforce_search_tool],
+            tool_choice="any",
+        )
+
+        response = llm_with_tools.invoke([
+            (
+                "system",
+                "You are a job search assistant. "
+                "You must call the available job search tool "
+                "using the exact job title and location provided. "
+                "Do not invent job listings."
+            ),
+            (
+                "human",
+                f"Search for jobs with these parameters:\n"
+                f"Job title: {state['job_title']}\n"
+                f"Location: {state['location']}\n"
+                f"Results per page: 20"
+            ),
+        ])
+
+        # Check whether Gemini requested a tool call.
+        if not response.tool_calls:
+            raise RuntimeError(
+                "Gemini did not invoke the JobsForce search tool."
+            )
+
+        # Execute the tool requested by Gemini.
+        tool_call = next(
+            (
+                call for call in response.tool_calls
+                if call["name"] == "jobsforce_search_tool"
+            ),
+            None,
+        )
+
+        if tool_call is None:
+            raise RuntimeError(
+                "Gemini requested an unexpected tool."
+            )
+
+        jobs = jobsforce_search_tool.invoke(
+            tool_call["args"]
         )
 
         return {
-            "job_results": [
-                job.model_dump() for job in jobs
-            ],
+            "job_results": jobs,
             "total_jobs_found": len(jobs),
             "status": "jobs_retrieved",
         }
@@ -93,6 +165,8 @@ def search_jobs_node(
             "errors": [str(exc)],
             "status": "search_failed",
         }
+
+    
 
 
 # --------------------------------------------------
@@ -141,8 +215,7 @@ def generate_report_node(
 
         llm = ChatGoogleGenerativeAI(
             model=GEMINI_MODEL,
-            google_api_key=GEMINI_API_KEY,
-            temperature=0.2,
+            google_api_key=GEMINI_API_KEY
         )
 
         structured_llm = llm.with_structured_output(
